@@ -6,7 +6,7 @@ import DeployConfig from './DeployConfig.js';
 
 import { promises as fs } from "fs";	// node v11+
 
-const version = /*version:main:*/'2.4.1'/*:main:version*/;
+const version = /*version:main:*/'2.5.0'/*:main:version*/;
 
 /**
  * MediaWiki deployment automation.
@@ -65,8 +65,8 @@ export default class WikiployLite extends WikiployBase {
 			apiUrl: apiUrl,
 			username: this.botpass.username,
 			password: this.botpass.password,
-			// UA required for WMF wikis: https://meta.wikimedia.org/wiki/User-Agent_policy
-			userAgent: `Wikiploy ${version} ([[:en:Wikipedia:Wikiploy|Wikiploy]])`,
+			// UA required for WMF wikis: https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
+			userAgent: `Wikiploy/${version} (https://en.wikipedia.org/wiki/Wikipedia:Wikiploy)`,
 		});
 		if (config.libParams) {
 			Object.assign(bot.options.defaultParams, config.libParams);
