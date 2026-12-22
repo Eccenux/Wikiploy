@@ -15,7 +15,7 @@ const ployBot = new WikiployLite(botpass);
 
 	// MWN params for Wikidata
 	const wdParams = {
-		maxlag: 10,
+		maxlag: 100,
 	};
 
 	configs.push(new DeployConfig({
