@@ -1,6 +1,6 @@
 # Building your project
 
-There are various ways to build scripts. You can use [browserify](https://browserify.org/), webpack, TypeScript compiler, etc., or even choose not to build at all. Wikiploy doesn't force the use of any specific tool (you are free to choose whatever you are comfortable with). However, not all solutions are equally well-suited for the wiki world, and choosing the right solution takes time.
+There are various ways to build scripts. You can use [esbuild](https://esbuild.github.io/), webpack, TypeScript compiler, etc., or even choose not to build at all. Wikiploy doesn't force the use of any specific tool (you are free to choose whatever you are comfortable with). However, not all solutions are equally well-suited for the wiki world, and choosing the right solution takes time.
 
 Let me save you some time. Below is a recommended project setup based on some of my real scripts and years of experience building gadgets. If you're interested, you can take a look at a real-world script: [wikibot-jsbot-core](https://github.com/Eccenux/wikibot-jsbot-core) (it's a bit experimental, but you might find some interesting constructs there). For a more stable example, you might want to explore the template repository for Wikiploy: [wikiploy-rollout-example](https://github.com/Eccenux/wikiploy-rollout-example).
 
@@ -20,23 +20,37 @@ Your `package.json` (crucial part being `scripts`):
 	"name": "wiki-gadget-yourgadgetname",
 	"type": "commonjs",
 	"scripts": {
+		"--note--": "You can remove all of this and just keep the deploy script.",
 		"test": "mocha",
 		"build-less": "lessc src/less/main.less dist/yourGadgetName.css",
-		"build-js": "browserify src/main.js -o dist/yourGadgetName.js",
+		"build-js": "esbuild src/main.js --bundle --legal-comments=inline --outfile=dist/yourGadgetName.js",
 		"build": "npm run build-less && npm run build-js && node -e \"console.log('Build done');\" ",
 		"deploy-dev": "node wikiploy-dev.mjs",
 		"deploy": "node wikiploy.mjs",
 		"rollout-dev": "npm run build && npm run deploy-dev",
 		"rollout": "npm run build && npm run deploy"
 	},
-	"devDependencies": {
-		"browserify": "17.x",
-		"chai": "4.x",
-		"eslint": "8.x",
-		"less": "4.x",
-		"mocha": "10.x",
-		"wikiploy": "2.x"
+	"--deps-note1--": "You can remove most of this and keep eslint+gobals and wikiploy;",
+	"--deps-note2--": "mocha and chai are for testing; esbuild is for building JS; less is for building/merging CSS.",
+	"overrides": {
+		"mocha": {
+			"glob": ">=14.0.6",
+			"minimatch": ">=11.0.8"
+		},
+		"glob": {
+			"minimatch": ">=11.0.8"
+		}
 	},
+	"devDependencies": {
+		"@eslint/js": "^9.39.5",
+		"chai": "4.x",
+		"esbuild": "^0.28.2",
+		"eslint": "^9.39.5",
+		"globals": "^17.15.1",
+		"less": "4.x",
+		"mocha": "^12.0.3",
+		"wikiploy": "2.x"
+	}
 }
 ```
 
@@ -65,7 +79,7 @@ function MyGadget() {
 module.exports = { MyGadget };
 ```
 
-Also should also create a starting point for your CSS `src/less/main.less`:
+You should also create a starting point for your CSS `src/less/main.less`:
 ```css
 @primary-color: darken(#3498db, 10%);
 @secondary-color: darken(#e74c3c, 20%);
@@ -158,7 +172,7 @@ VSC **tasks** `.vscode/tasks.json`:
 			"group": "none",
 			"problemMatcher": [],
 			"label": "Run dev rollout",
-			"detail": "Run rollout script (browserify & wikiploy)"
+			"detail": "Run rollout script (build & wikiploy)"
 		},
 		{
 			"type": "npm",
@@ -166,7 +180,7 @@ VSC **tasks** `.vscode/tasks.json`:
 			"group": "none",
 			"problemMatcher": [],
 			"label": "Run rollout",
-			"detail": "Run rollout script (browserify & wikiploy)"
+			"detail": "Run rollout script (build & wikiploy)"
 		},
 		{
 			"type": "npm",
@@ -205,7 +219,7 @@ VCS **commandbar** `.vscode/commandbar.json`:
 		
 		{
 			"text": "build",
-			"tooltip": "Run the browserify build.",
+			"tooltip": "Run the JS build.",
 			"color": "lightgreen",
 			"commandType": "script",
 			"command": "build",
@@ -226,10 +240,18 @@ VCS **commandbar** `.vscode/commandbar.json`:
 		// this our one-click rollout
 		{
 			"text": "build & deploy-dev",
-			"tooltip": "Build (browserify) and deploy (wikiploy).",
+			"tooltip": "Build JS and deploy alfa (wikiploy).",
 			"color": "lightgreen",
 			"commandType": "palette",
 			"command": "workbench.action.tasks.runTask|Run dev rollout",
+			"priority": 0
+		},
+		{
+			"text": "build & deploy-RELEASE",
+			"tooltip": "Build JS and deploy final (wikiploy).",
+			"color": "lightgreen",
+			"commandType": "palette",
+			"command": "workbench.action.tasks.runTask|Run rollout",
 			"priority": 0
 		}
 	]
@@ -444,7 +466,7 @@ Loading from the `User` namespace might also help make it clear who is responsib
 
 ## Appendix: Exporting stuff 
 
-Note that *browserify* will wrap your code with a function automatically, so you don't have to worry about leaking variables to the global scope (you should still remember to define variables with `var`, `let`, or `const`).
+Note that *esbuild* will wrap your code with a function automatically, so you don't have to worry about leaking variables to the global scope (you should still remember to define variables with `var`, `let`, or `const`).
 
 If you want to ***intentionally* expose** a variable, there are two ways to do that:
 
@@ -493,66 +515,6 @@ mw.hook('userjs.yourGadgetName.ready').add(function (gadget) {
 });
 ```
 
-## Appendix: Using classes
-
-JS has classes for a long time. They don't work in IE and you cannot use them in default gadgets on Wikipedia. If you are building a default gadget you might want to add [babeljs](https://babeljs.io/) as a build step.
-```bash
-# install
-npm install --save-dev babelify @babel/core
-# build
-browserify script.js -t babelify --outfile bundle.js
-```
-
-If the gadget is intended for advanced users it is safe to assume they won't use IE. So for most scripts you can probably skip babelify. But as of 2023 you will need `requiresES6` option in the gadget definition.
-
-```
-yourClassyGadgetName [ResourceLoader | requiresES6 | dependencies = mediawiki.util] | yourGadgetName.js | yourGadgetName.css
-```
-
-
-Example `MyGadget.js` with a link in the toolbar:
-```js
-/**
- * Wikiploy gadget example.
- * 
- * History and docs:
- * https://github.com/Eccenux/wikiploy-rollout-example
- * 
- * Deployed using: [[Wikipedia:Wikiploy]]
- */
-class MyGadget {
-	constructor() {
-		this.options = {
-			createTool: true,
-		};
-	}
-
-	/** Initialize things when DOM is ready. */
-	init() {
-		// Example link in the tools sidebar
-		if (this.options.createTool) {
-			var portletId = mw.config.get('skin') === 'timeless' ? 'p-pagemisc' : 'p-tb';
-			var linkLabel = 'My gadget dialog';
-			var itemId = 'some-unique-gadget-tool';
-			var item = mw.util.addPortletLink(portletId, '#', linkLabel, itemId);
-			$(item).on('click', (evt) => {
-				evt.preventDefault();
-				this.openDialog();
-			});
-		}
-	}
-
-	/** Open some dialog. */
-	openDialog() {
-		// Open a dialog window here
-	}
-}
-
-module.exports = { MyGadget };
-```
-
-This MyGadget class will work with the `main.js` example from the section above.
-
 ## Appendix: Unit testing
 
 Unit testing is important for the stability of tools. Not everything needs to be unit tested, but if you perform any kind of parsing or other complicated tasks, it is a good habit to add automatic tests.
@@ -561,7 +523,6 @@ There are many testing frameworks, but I mostly use Mocha/Chai. This is mainly b
 
 Below is an example test of `imdb.redir()` function. The test file `test/imdb.test.js`:
 ```js
-/* global require, describe, it */
 const { assert } = require('chai');
 const imdb = require('../src/imdb');
 
@@ -590,7 +551,7 @@ Visual Studio Code will let you run or even debug each `it` function separately,
 
 ## Appendix: Wiki2git
 
-So now that we have everthing setup we need code right? If you already have a gadget you might to import it from Wikipedia.
+So now that we have everything setup we need code right? If you already have a gadget you might to import it from Wikipedia.
 
 ```bash
 # install
