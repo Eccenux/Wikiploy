@@ -35,7 +35,9 @@
   "devDependencies": {
     "bump-version": "0.5.0",
     "chai": "6.x",
-    "eslint": "9.x",
+	"@eslint/js": "^9.39.5",
+	"eslint": "^9.39.5",
+	"globals": "^17.15.1",
     "vitest": "^4.1.0"
   }
 }
