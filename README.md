@@ -162,6 +162,32 @@ configs.push(new DeployConfig({
 }));
 ```
 
+## Declarative config loader
+
+You can also load `DeployConfig` entries from a `.json`, `.jsonc`, or `.js`/`.mjs`/`.cjs` file using `loadDeployConfigs`:
+```json
+{
+	"dev": {
+		"site": "test.wikipedia.org",
+		"source": "src/xyz.js",
+		"destination": "User:Demo/xyz.js"
+	},
+	"prod": {
+		"site": "en.wikipedia.org",
+		"src": "dist/xyz.js",
+		"dst": "~/xyz.js",
+		"nowiki": true
+	}
+}
+```
+```js
+import { Wikiploy, loadDeployConfigs } from 'wikiploy';
+
+const configs = await loadDeployConfigs('./wikiploy.jsonc', 'dev');
+await ployBot.deploy(configs);
+```
+Both `src`/`dst` and `source`/`destination` property names are accepted. Single config objects, arrays of configs, and named-target maps are all supported.
+
 
 ## External links
 * [Wikiploy rollout example (repo)](https://github.com/Eccenux/wikiploy-rollout-example/)
