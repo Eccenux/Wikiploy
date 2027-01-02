@@ -11,16 +11,18 @@ After the initial setup, you can quickly build and deploy your user scripts and 
 - [Table of contents](#table-of-contents)
 - [See also](#see-also)
 - [New capabilities](#new-capabilities)
-	- [libParams v2.4](#libparams-v24)
-	- [setupSummary v2.1](#setupsummary-v21)
+	- [JSONC config files (v2.6)](#jsonc-config-files-v26)
+	- [libParams (v2.4)](#libparams-v24)
+	- [setupSummary (v2.1)](#setupsummary-v21)
 		- [Parameters](#parameters)
 		- [Usage](#usage)
-	- [Lightweight Dependencies v2.0](#lightweight-dependencies-v20)
-	- [userPrompt v1.8](#userprompt-v18)
-	- [nowiki v1.7](#nowiki-v17)
+	- [Lightweight Dependencies (v2.0)](#lightweight-dependencies-v20)
+	- [userPrompt (v1.8)](#userprompt-v18)
+	- [nowiki (v1.7)](#nowiki-v17)
 - [Using Wikiploy](#using-wikiploy)
 - [Botpass configuration](#botpass-configuration)
 - [Different wiki sites](#different-wiki-sites)
+- [Declarative config loader](#declarative-config-loader)
 - [External links](#external-links)
 
 <!-- /TOC -->
@@ -33,6 +35,12 @@ After the initial setup, you can quickly build and deploy your user scripts and 
 - (more links on the bottom)
 
 ## New capabilities
+
+### JSONC config files (v2.6)
+
+JSONC (JSON with Comments) config files are now supported.
+
+See: [Declarative config loader](#declarative-config-loader).
 
 ### libParams (v2.4)
 
@@ -161,6 +169,32 @@ configs.push(new DeployConfig({
 	site: "de.wikipedia.org",
 }));
 ```
+
+## Declarative config loader
+
+You can also load `DeployConfig` entries from a `.json`, `.jsonc`, or `.js`/`.mjs`/`.cjs` file using `loadDeployConfigs`:
+```json
+{
+	"dev": {
+		"site": "test.wikipedia.org",
+		"source": "src/xyz.js",
+		"destination": "User:Demo/xyz.js"
+	},
+	"prod": {
+		"site": "en.wikipedia.org",
+		"src": "dist/xyz.js",
+		"dst": "~/xyz.js",
+		"nowiki": true
+	}
+}
+```
+```js
+import { Wikiploy, loadDeployConfigs } from 'wikiploy';
+
+const configs = await loadDeployConfigs('./wikiploy.jsonc', 'dev');
+await ployBot.deploy(configs);
+```
+Both `src`/`dst` and `source`/`destination` property names are accepted. Single config objects, arrays of configs, and named-target maps are all supported.
 
 
 ## External links
